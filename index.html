@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cine</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cine">
+<meta name="theme-color" content="#0b0b0f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  --bg:#0b0b0f; --bg2:#15151c; --card:#1d1d26; --line:#2a2a36;
+  --text:#f4f4f6; --muted:#9a9aab; --accent:#e50914; --accent2:#ff3b45;
+  --safe-t:env(safe-area-inset-top); --safe-b:env(safe-area-inset-bottom);
+  --safe-l:env(safe-area-inset-left); --safe-r:env(safe-area-inset-right);
+  --gut:max(24px,var(--safe-l));
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input{font:inherit}
+.hidden{display:none!important}
+
+/* Barra superior */
+.top{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;align-items:center;gap:16px;
+  padding:calc(var(--safe-t) + 14px) var(--gut) 14px;background:linear-gradient(#0b0b0fee,#0b0b0f00);transition:background .2s}
+.top.solid{background:#0b0b0ff2;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.logo{font-weight:900;letter-spacing:.12em;font-size:22px;color:var(--accent);margin-right:auto}
+.search{display:flex;align-items:center;gap:8px;background:#ffffff14;border-radius:999px;padding:8px 14px;width:min(320px,45vw)}
+.search input{background:none;border:0;outline:0;color:var(--text);width:100%}
+.iconbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#ffffff14}
+.iconbtn svg{width:20px;height:20px}
+
+/* Portada destacada */
+.hero{position:relative;height:min(68vh,640px);min-height:380px;display:flex;align-items:flex-end;padding:0 var(--gut) 48px;overflow:hidden}
+.hero .bg{position:absolute;inset:0;background-size:cover;background-position:center 25%;transform:scale(1.04)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b0b0fe6 0%,#0b0b0f80 45%,#0b0b0f00 75%),linear-gradient(0deg,var(--bg) 0%,#0b0b0f00 40%)}
+.hero .info{position:relative;z-index:1;max-width:560px}
+.hero h1{font-size:clamp(32px,5vw,56px);line-height:1.02;margin:0 0 12px;letter-spacing:-.02em}
+.meta{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin-bottom:12px}
+.meta b{color:#46d369;font-weight:600}
+.hero p{color:#d6d6de;margin:0 0 20px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:8px;font-weight:700}
+.btn svg{width:20px;height:20px}
+.btn.play{background:#fff;color:#000}
+.btn.ghost{background:#ffffff2e;color:#fff;backdrop-filter:blur(6px)}
+.btn.red{background:var(--accent);color:#fff}
+
+/* Filas */
+main{padding-bottom:calc(40px + var(--safe-b))}
+.row{margin:8px 0 26px}
+.row h2{font-size:20px;margin:0 var(--gut) 10px;font-weight:700}
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px var(--gut) 10px;scroll-padding:0 var(--gut);scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.card{flex:0 0 auto;width:clamp(128px,15vw,180px);scroll-snap-align:start;text-align:left}
+.poster{position:relative;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--card);box-shadow:0 6px 18px #0007;transition:transform .2s}
+.card:active .poster{transform:scale(.96)}
+.poster img{width:100%;height:100%;object-fit:cover;display:block}
+.poster .gen{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:12px;font-weight:800;font-size:17px;line-height:1.1;text-shadow:0 2px 8px #0009}
+.poster .gen small{font-weight:500;font-size:12px;opacity:.8;margin-top:4px}
+.bar{position:absolute;left:8px;right:8px;bottom:8px;height:4px;border-radius:4px;background:#ffffff40;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.ctitle{font-size:13px;color:var(--muted);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wide .card{width:clamp(220px,28vw,320px)}
+.wide .poster{aspect-ratio:16/9}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:16px;padding:calc(var(--safe-t) + 84px) var(--gut) 40px}
+.grid .card{width:auto}
+.empty{color:var(--muted);padding:0 var(--gut)}
+
+/* Ficha */
+.sheet{position:fixed;inset:0;z-index:40;background:#000a;display:flex;align-items:center;justify-content:center;padding:24px;animation:fade .2s}
+.sheet .box{background:var(--bg2);width:min(820px,100%);max-height:calc(100vh - 48px);overflow:auto;border-radius:14px;box-shadow:0 20px 60px #000c}
+.sheet .back{position:relative;aspect-ratio:16/8;background-size:cover;background-position:center}
+.sheet .back::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg2),#15151c00 60%)}
+.sheet .close{position:absolute;top:12px;right:12px;z-index:2}
+.sheet .body{padding:0 28px 28px;margin-top:-80px;position:relative;z-index:1}
+.sheet h2{font-size:34px;margin:0 0 10px;letter-spacing:-.01em}
+.sheet p{color:#d6d6de}
+.tags{color:var(--muted);font-size:14px}
+.file{color:var(--muted);font-size:12px;margin-top:18px;word-break:break-all}
+@keyframes fade{from{opacity:0}}
+
+/* Reproductor */
+.player{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}
+.player .ph{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;gap:12px;padding:calc(var(--safe-t) + 10px) var(--gut) 10px;background:linear-gradient(#000c,#0000);transition:opacity .3s}
+.player .ph .t{font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player iframe,.player video{flex:1;width:100%;height:100%;border:0;background:#000}
+.player .msg{margin:auto;max-width:440px;text-align:center;color:var(--muted);padding:24px}
+
+/* Configuración */
+.setup{max-width:720px;margin:0 auto;padding:calc(var(--safe-t) + 90px) var(--gut) 60px}
+.setup h1{font-size:34px;margin:0 0 6px}
+.setup .lead{color:var(--muted);margin:0 0 28px}
+.field{margin:0 0 18px}
+.field label{display:block;font-weight:600;margin-bottom:6px}
+.field input{width:100%;padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.field small{display:block;color:var(--muted);margin-top:6px}
+.seg{display:flex;background:var(--card);border-radius:8px;padding:4px;gap:4px}
+.seg button{flex:1;padding:10px;border-radius:6px;color:var(--muted);font-weight:600}
+.seg button.on{background:#ffffff1f;color:#fff}
+details{background:var(--card);border-radius:10px;padding:14px 16px;margin:0 0 18px}
+details summary{font-weight:600;cursor:pointer}
+details ol{color:#d6d6de;padding-left:20px}
+details code{background:#0005;padding:1px 6px;border-radius:4px;font-size:13px}
+.status{position:fixed;left:50%;bottom:calc(20px + var(--safe-b));transform:translateX(-50%);z-index:80;background:#222230f2;padding:10px 18px;border-radius:999px;font-size:14px;box-shadow:0 8px 24px #0008;max-width:90vw;text-align:center}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #fff4;border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+@media (max-width:600px){
+  .search{width:auto;flex:1}
+  .logo{display:none}
+  .sheet{padding:0}
+  .sheet .box{max-height:100vh;border-radius:0;height:100%}
+}
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <div class="logo">CINE</div>
+  <label class="search" id="searchBox">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Buscar película" autocomplete="off">
+  </label>
+  <button class="iconbtn" id="refreshBtn" title="Actualizar desde Drive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+  <button class="iconbtn" id="settingsBtn" title="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<main id="home"></main>
+<section id="results" class="hidden"></section>
+
+<section id="setup" class="setup hidden">
+  <h1>Conecta tu Google Drive</h1>
+  <p class="lead">Cine lee una carpeta de tu Drive y la muestra como un catálogo. Solo pide permiso de lectura; no modifica ni borra nada.</p>
+
+  <details>
+    <summary>Cómo organizar la carpeta (recomendado)</summary>
+    <ol>
+      <li>Una carpeta principal, por ejemplo <code>Películas</code>.</li>
+      <li>Dentro, una subcarpeta por género: <code>Acción</code>, <code>Comedia</code>, <code>Terror</code>… Cada subcarpeta será una fila.</li>
+      <li>Nombra los archivos con título y año: <code>El padrino (1972).mkv</code>.</li>
+      <li>Para poner una portada, añade una imagen con el mismo nombre (<code>El padrino (1972).jpg</code>), o <code>poster.jpg</code> si la película tiene su propia carpeta.</li>
+      <li>Vale cualquier formato: MP4, MKV, AVI, MOV… El reproductor de Google Drive los convierte.</li>
+    </ol>
+  </details>
+
+  <div class="field">
+    <label for="cfgClient">ID de cliente de Google (OAuth)</label>
+    <input id="cfgClient" placeholder="1234567890-abc...apps.googleusercontent.com" autocomplete="off">
+    <small>Se crea una vez en Google Cloud Console. Si no lo tienes, sigue la guía que te he dejado.</small>
+  </div>
+  <div class="field">
+    <label for="cfgFolder">Carpeta de películas</label>
+    <input id="cfgFolder" placeholder="Enlace de la carpeta de Drive, o su nombre (ej. Películas)" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="cfgTmdb">Clave de TMDB (opcional)</label>
+    <input id="cfgTmdb" placeholder="Para portadas, sinopsis y géneros automáticos" autocomplete="off">
+    <small>Gratis en themoviedb.org → Ajustes → API. Sin ella se usan tus imágenes o las miniaturas de Drive.</small>
+  </div>
+  <div class="field">
+    <label>Reproductor</label>
+    <div class="seg" id="cfgPlayer">
+      <button data-v="drive">Google Drive (todos los formatos)</button>
+      <button data-v="direct">Directo (MP4/MOV, recuerda el minuto)</button>
+    </div>
+    <small>Con "Directo" los MKV y AVI se abren igualmente con el reproductor de Drive.</small>
+  </div>
+  <div class="btns">
+    <button class="btn red" id="connectBtn">Conectar con Google</button>
+    <button class="btn ghost" id="demoBtn">Ver con películas de ejemplo</button>
+  </div>
+</section>
+
+<div id="sheet" class="sheet hidden"></div>
+<div id="player" class="player hidden"></div>
+<div id="status" class="status hidden"></div>
+
+<script>
+/* ============ Estado ============ */
+const $ = s => document.querySelector(s);
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('cine.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('cine.' + k, JSON.stringify(v)); } catch {} }
+};
+const VIDEO_EXT = /\.(mp4|m4v|mov|mkv|avi|wmv|flv|webm|mpg|mpeg|m2ts|ts|3gp|ogv|divx|vob)$/i;
+const NATIVE_EXT = /\.(mp4|m4v|mov)$/i;
+const IMG_EXT = /\.(jpe?g|png|webp)$/i;
+
+let cfg = Object.assign({ clientId: '', folder: '', folderId: '', tmdb: '', player: 'drive', demo: false }, LS.get('cfg', {}));
+let movies = LS.get('catalog', []);
+let progress = LS.get('progress', {});      // id -> {t, d, ts, done}
+let tmdbCache = LS.get('tmdb', {});         // id -> datos
+let token = null, tokenExp = 0, tokenClient = null;
+
+/* ============ Utilidades ============ */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function status(html, ms) {
+  const el = $('#status'); el.innerHTML = html; el.classList.remove('hidden');
+  clearTimeout(status.t); if (ms) status.t = setTimeout(() => el.classList.add('hidden'), ms);
+}
+const hideStatus = () => $('#status').classList.add('hidden');
+function parseName(name) {
+  let base = name.replace(VIDEO_EXT, '');
+  let year = '';
+  const y = base.match(/[\[(]?((?:19|20)\d{2})[\])]?/);
+  if (y) { year = y[1]; base = base.slice(0, y.index); }
+  base = base.replace(/[._]/g, ' ')
+    .replace(/\b(1080p|720p|2160p|4k|bluray|brrip|webrip|web-dl|hdrip|dvdrip|x264|x265|hevc|aac|castellano|spanish|esp|latino|dual)\b.*$/i, '')
+    .replace(/[-\s]+$/, '').replace(/\s+/g, ' ').trim();
+  return { title: base || name, year };
+}
+const fmtDur = ms => { if (!ms) return ''; const m = Math.round(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
+function hue(str) { let h = 0; for (const c of str) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+function genPoster(m) {
+  const h = hue(m.title);
+  return `<div class="gen" style="background:linear-gradient(160deg,hsl(${h} 55% 32%),hsl(${(h + 40) % 360} 60% 12%))">${esc(m.title)}${m.year ? `<small>${m.year}</small>` : ''}</div>`;
+}
+const posterOf = m => m.tmdbPoster || m.poster || m.thumb || '';
+const backdropOf = m => m.tmdbBackdrop || m.thumb || posterOf(m);
+
+/* ============ Google: inicio de sesión ============ */
+function loadGIS() {
+  return new Promise((res, rej) => {
+    if (window.google?.accounts?.oauth2) return res();
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar el inicio de sesión de Google'));
+    document.head.appendChild(s);
+  });
+}
+async function getToken(interactive) {
+  if (token && Date.now() < tokenExp - 60000) return token;
+  await loadGIS();
+  return new Promise((res, rej) => {
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: cfg.clientId,
+      scope: 'https://www.googleapis.com/auth/drive.readonly',
+      callback: r => {
+        if (r.error) return rej(new Error(r.error));
+        token = r.access_token; tokenExp = Date.now() + r.expires_in * 1000;
+        LS.set('signedIn', true); res(token);
+      },
+      error_callback: e => rej(new Error(e.type || 'cancelado'))
+    });
+    tokenClient.requestAccessToken({ prompt: interactive ? 'consent' : '' });
+  });
+}
+async function drive(path, params = {}) {
+  const t = await getToken(false);
+  const u = new URL('https://www.googleapis.com/drive/v3/' + path);
+  Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
+  const r = await fetch(u, { headers: { Authorization: 'Bearer ' + t } });
+  if (r.status === 401) { token = null; return drive(path, params); }
+  if (!r.ok) throw new Error('Drive respondió ' + r.status);
+  return r.json();
+}
+async function listChildren(id) {
+  let out = [], pageToken = '';
+  do {
+    const r = await drive('files', {
+      q: `'${id}' in parents and trashed=false`, pageSize: 1000, supportsAllDrives: true, includeItemsFromAllDrives: true,
+      fields: 'nextPageToken,files(id,name,mimeType,thumbnailLink,createdTime,size,videoMediaMetadata(durationMillis))',
+      ...(pageToken ? { pageToken } : {})
+    });
+    out = out.concat(r.files); pageToken = r.nextPageToken;
+  } while (pageToken);
+  return out;
+}
+async function resolveFolder(input) {
+  const m = input.match(/folders\/([\w-]+)/) || input.match(/[?&]id=([\w-]+)/);
+  if (m) return m[1];
+  if (/^[\w-]{25,}$/.test(input.trim())) return input.trim();
+  const name = input.trim().replace(/'/g, "\\'");
+  const r = await drive('files', { q: `name='${name}' and mimeType='application/vnd.google-apps.folder' and trashed=false`, fields: 'files(id,name)', supportsAllDrives: true, includeItemsFromAllDrives: true });
+  if (!r.files.length) throw new Error(`No encuentro la carpeta "${input}" en tu Drive`);
+  return r.files[0].id;
+}
+
+/* ============ Escaneo del catálogo ============ */
+const big = link => link ? link.replace(/=s\d+$/, '=s800') : '';
+async function scan() {
+  const found = [];
+  async function walk(folderId, genre, depth) {
+    const items = await listChildren(folderId);
+    const vids = items.filter(f => f.mimeType.startsWith('video/') || VIDEO_EXT.test(f.name));
+    const imgs = items.filter(f => f.mimeType.startsWith('image/') && IMG_EXT.test(f.name));
+    const folders = items.filter(f => f.mimeType === 'application/vnd.google-apps.folder');
+    for (const v of vids) {
+      const base = v.name.replace(/\.[^.]+$/, '').toLowerCase();
+      let img = imgs.find(i => i.name.replace(/\.[^.]+$/, '').toLowerCase() === base);
+      if (!img && vids.length === 1) img = imgs.find(i => /poster|cover|portada|folder/i.test(i.name)) || imgs[0];
+      const p = parseName(v.name);
+      found.push({
+        id: v.id, file: v.name, title: p.title, year: p.year, genre: genre || 'Otras',
+        added: v.createdTime, dur: +(v.videoMediaMetadata?.durationMillis || 0),
+        thumb: big(v.thumbnailLink), poster: img ? big(img.thumbnailLink) : ''
+      });
+    }
+    status(`<span class="spin"></span>Leyendo Drive… ${found.length} películas`);
+    for (const f of folders) {
+      if (depth >= 4) continue;
+      // nivel 1 = género; carpetas más profundas heredan el género
+      await walk(f.id, depth === 0 ? f.name : genre, depth + 1);
+    }
+  }
+  await walk(cfg.folderId, '', 0);
+  return found;
+}
+
+/* ============ TMDB (opcional) ============ */
+let tmdbGenres = null;
+async function tmdb(path, params) {
+  const u = new URL('https://api.themoviedb.org/3/' + path);
+  u.searchParams.set('api_key', cfg.tmdb); u.searchParams.set('language', 'es-ES');
+  Object.entries(params || {}).forEach(([k, v]) => u.searchParams.set(k, v));
+  const r = await fetch(u); if (!r.ok) throw new Error('TMDB ' + r.status); return r.json();
+}
+async function enrich() {
+  if (!cfg.tmdb || cfg.demo) return;
+  try {
+    if (!tmdbGenres) tmdbGenres = Object.fromEntries((await tmdb('genre/movie/list')).genres.map(g => [g.id, g.name]));
+  } catch { status('La clave de TMDB no funciona; sigo sin ella', 4000); return; }
+  const todo = movies.filter(m => !(m.id in tmdbCache));
+  let n = 0;
+  for (const m of todo) {
+    try {
+      const r = await tmdb('search/movie', { query: m.title, ...(m.year ? { year: m.year } : {}) });
+      const x = r.results[0];
+      tmdbCache[m.id] = x ? {
+        p: x.poster_path, b: x.backdrop_path, o: x.overview, v: x.vote_average,
+        g: (x.genre_ids || []).map(id => tmdbGenres[id]).filter(Boolean), t: x.title, y: (x.release_date || '').slice(0, 4)
+      } : null;
+    } catch { break; }
+    if (++n % 10 === 0) { status(`<span class="spin"></span>Buscando portadas… ${n}/${todo.length}`); LS.set('tmdb', tmdbCache); applyTmdb(); render(); }
+  }
+  LS.set('tmdb', tmdbCache); applyTmdb(); render();
+}
+function applyTmdb() {
+  for (const m of movies) {
+    const x = tmdbCache[m.id]; if (!x) continue;
+    if (x.p) m.tmdbPoster = 'https://image.tmdb.org/t/p/w342' + x.p;
+    if (x.b) m.tmdbBackdrop = 'https://image.tmdb.org/t/p/w1280' + x.b;
+    m.overview = x.o; m.rating = x.v; m.tmdbGenres = x.g; if (!m.year && x.y) m.year = x.y;
+  }
+}
+
+/* ============ Pintar la pantalla ============ */
+function card(m, wide) {
+  const img = wide ? backdropOf(m) : posterOf(m);
+  const p = progress[m.id];
+  const pct = p && p.d ? Math.min(100, (p.t / p.d) * 100) : 0;
+  return `<button class="card" data-id="${m.id}">
+    <div class="poster">${img ? `<img loading="lazy" src="${esc(img)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{innerHTML:genPoster(byId('${m.id}'))}).firstChild)">` : genPoster(m)}
+    ${pct ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}</div>
+    <div class="ctitle">${esc(m.title)}</div></button>`;
+}
+const byId = id => movies.find(m => m.id === id);
+function row(title, list, wide) {
+  if (!list.length) return '';
+  return `<section class="row ${wide ? 'wide' : ''}"><h2>${esc(title)}</h2><div class="rail">${list.map(m => card(m, wide)).join('')}</div></section>`;
+}
+function continueList() {
+  return Object.entries(progress).filter(([id, p]) => !p.done && byId(id))
+    .sort((a, b) => b[1].ts - a[1].ts).map(([id]) => byId(id));
+}
+function render() {
+  const home = $('#home');
+  if (!movies.length) { home.innerHTML = `<p class="empty" style="padding-top:120px">No he encontrado películas en esa carpeta.</p>`; return; }
+  const cont = continueList();
+  const hero = cont[0] || movies.reduce((a, b) => (b.tmdbBackdrop && !a.tmdbBackdrop ? b : a), movies[Math.floor(Math.random() * movies.length)]);
+  const genres = {};
+  for (const m of movies) {
+    const gs = m.genre !== 'Otras' ? [m.genre] : (m.tmdbGenres?.length ? m.tmdbGenres.slice(0, 2) : ['Otras']);
+    gs.forEach(g => (genres[g] = genres[g] || []).push(m));
+  }
+  const recent = [...movies].sort((a, b) => (b.added || '').localeCompare(a.added || '')).slice(0, 20);
+  const hp = progress[hero.id];
+  home.innerHTML = `
+    <section class="hero">
+      <div class="bg" style="${backdropOf(hero) ? `background-image:url('${esc(backdropOf(hero))}')` : `background:linear-gradient(135deg,hsl(${hue(hero.title)} 50% 25%),#0b0b0f)`}"></div>
+      <div class="info">
+        <h1>${esc(hero.title)}</h1>
+        <div class="meta">${hero.rating ? `<b>★ ${hero.rating.toFixed(1)}</b>` : ''}${hero.year ? `<span>${hero.year}</span>` : ''}${hero.dur ? `<span>${fmtDur(hero.dur)}</span>` : ''}<span>${esc(hero.genre !== 'Otras' ? hero.genre : (hero.tmdbGenres || [])[0] || '')}</span></div>
+        ${hero.overview ? `<p>${esc(hero.overview)}</p>` : ''}
+        <div class="btns">
+          <button class="btn play" data-play="${hero.id}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>${hp && !hp.done && hp.t ? 'Continuar' : 'Reproducir'}</button>
+          <button class="btn ghost" data-id="${hero.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Más info</button>
+        </div>
+      </div>
+    </section>
+    ${row('Seguir viendo', cont, true)}
+    ${row('Añadidas recientemente', recent)}
+    ${Object.keys(genres).sort((a, b) => a === 'Otras' ? 1 : b === 'Otras' ? -1 : a.localeCompare(b, 'es')).map(g => row(g, genres[g])).join('')}
+    ${row('Todas', [...movies].sort((a, b) => a.title.localeCompare(b.title, 'es')))}`;
+}
+function search(q) {
+  const res = $('#results');
+  if (!q) { res.classList.add('hidden'); $('#home').classList.remove('hidden'); return; }
+  const n = q.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+  const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+  const list = movies.filter(m => norm(m.title).includes(n) || norm(m.genre).includes(n) || (m.year || '').includes(n));
+  res.className = 'grid';
+  res.innerHTML = list.length ? list.map(m => card(m)).join('') : `<p class="empty">Nada para "${esc(q)}"</p>`;
+  $('#home').classList.add('hidden');
+}
+
+/* ============ Ficha ============ */
+function openSheet(id) {
+  const m = byId(id); if (!m) return;
+  const p = progress[id];
+  const sh = $('#sheet');
+  const bd = backdropOf(m);
+  sh.innerHTML = `<div class="box">
+    <div class="back" style="${bd ? `background-image:url('${esc(bd)}')` : `background:linear-gradient(135deg,hsl(${hue(m.title)} 50% 25%),#15151c)`}">
+      <button class="iconbtn close" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="body">
+      <h2>${esc(m.title)}</h2>
+      <div class="meta">${m.rating ? `<b>★ ${m.rating.toFixed(1)}</b>` : ''}${m.year ? `<span>${m.year}</span>` : ''}${m.dur ? `<span>${fmtDur(m.dur)}</span>` : ''}</div>
+      <div class="btns">
+        <button class="btn play" data-play="${m.id}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>${p && !p.done && p.t ? 'Continuar' : 'Reproducir'}</button>
+        ${p && !p.done ? `<button class="btn ghost" data-done="${m.id}">Quitar de Seguir viendo</button>` : ''}
+        ${p && p.t ? `<button class="btn ghost" data-restart="${m.id}">Desde el principio</button>` : ''}
+      </div>
+      ${m.overview ? `<p>${esc(m.overview)}</p>` : ''}
+      <div class="tags">Género: ${esc([m.genre !== 'Otras' ? m.genre : '', ...(m.tmdbGenres || [])].filter(Boolean).join(', ') || 'Sin género')}</div>
+      <div class="file">${esc(m.file)}</div>
+    </div></div>`;
+  sh.classList.remove('hidden');
+}
+const closeSheet = () => $('#sheet').classList.add('hidden');
+
+/* ============ Reproductor ============ */
+let saveTimer = null;
+async function play(id, fromStart) {
+  const m = byId(id); if (!m) return;
+  closeSheet();
+  const pl = $('#player');
+  const p = progress[id] || {};
+  progress[id] = { ...p, ts: Date.now(), done: false, d: p.d || (m.dur ? m.dur / 1000 : 0), t: fromStart ? 0 : (p.t || 0) };
+  LS.set('progress', progress);
+  const head = `<div class="ph"><button class="iconbtn" data-closeplayer><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button><div class="t">${esc(m.title)}</div></div>`;
+
+  if (cfg.demo) {
+    pl.innerHTML = head + `<div class="msg"><h2 style="color:#fff">Modo de ejemplo</h2>Aquí se reproduciría "${esc(m.title)}" desde tu Google Drive. Conecta tu cuenta en Ajustes para ver tus películas.</div>`;
+    progress[id].t = progress[id].t || (progress[id].d || 6000) * (0.15 + Math.random() * 0.5);
+    progress[id].d = progress[id].d || 6000;
+    LS.set('progress', progress);
+  } else if (cfg.player === 'direct' && NATIVE_EXT.test(m.file) && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    const t = await getToken(false);
+    pl.innerHTML = head + `<video controls autoplay playsinline src="stream/${m.id}?t=${encodeURIComponent(t)}"></video>`;
+    const v = pl.querySelector('video');
+    const start = progress[id].t;
+    v.addEventListener('loadedmetadata', () => { if (start > 5 && start < v.duration - 30) v.currentTime = start - 3; progress[id].d = v.duration; }, { once: true });
+    v.addEventListener('error', () => drivePlayer(m, head), { once: true });
+    saveTimer = setInterval(() => {
+      if (!v.duration) return;
+      progress[id] = { t: v.currentTime, d: v.duration, ts: Date.now(), done: v.currentTime > v.duration - 120 };
+      LS.set('progress', progress);
+    }, 5000);
+  } else {
+    drivePlayer(m, head);
+  }
+  pl.classList.remove('hidden');
+  document.documentElement.style.overflow = 'hidden';
+}
+function drivePlayer(m, head) {
+  // El reproductor de Drive convierte MKV, AVI, etc. y funciona con la sesión de Google de Safari.
+  $('#player').innerHTML = head + `<iframe src="https://drive.google.com/file/d/${m.id}/preview" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+}
+function closePlayer() {
+  clearInterval(saveTimer);
+  const pl = $('#player'); pl.classList.add('hidden'); pl.innerHTML = '';
+  document.documentElement.style.overflow = '';
+  render();
+}
+
+/* ============ Ejemplos ============ */
+function demoCatalog() {
+  const data = [
+    ['La última estación', 2019, 'Drama', 'Un jefe de estación rural decide no cerrar la línea que su familia ha mantenido durante tres generaciones.'],
+    ['Marea roja', 2021, 'Acción', 'Una capitana de salvamento marítimo descubre un cargamento que nadie debería haber visto.'],
+    ['El club de los martes', 2016, 'Comedia', 'Cuatro jubilados montan una agencia de detectives sin licencia ni experiencia.'],
+    ['Sótano 9', 2022, 'Terror', 'Un edificio de oficinas tiene un nivel más del que aparece en los planos.'],
+    ['Kilómetro cero', 2018, 'Drama', 'Dos hermanos recorren España para devolver las cenizas de su padre.'],
+    ['Órbita baja', 2023, 'Ciencia ficción', 'La tripulación de una estación comercial pierde el contacto con la Tierra durante 40 días.'],
+    ['Persecución en Lisboa', 2017, 'Acción', 'Un taxista se ve envuelto en un robo de diamantes al recoger al pasajero equivocado.'],
+    ['Lo que el viento dejó', 2020, 'Comedia', 'Una boda en un pueblo de Teruel coincide con el peor temporal del siglo.'],
+    ['La casa del faro', 2015, 'Terror', 'Una familia hereda un faro abandonado en la Costa da Morte.'],
+    ['Señales', 2024, 'Ciencia ficción', 'Una radioaficionada recibe un mensaje que parece venir de dentro de diez años.'],
+    ['Verano del 98', 2019, 'Drama', 'El último verano de una pandilla antes de que cada uno tome su camino.'],
+    ['Doble o nada', 2022, 'Comedia', 'Un crupier y una jugadora profesional unen fuerzas para desplumar a un casino.'],
+    ['Punto ciego', 2021, 'Acción', 'Una escolta debe proteger a un testigo en una ciudad donde no puede confiar en nadie.'],
+    ['Nebulosa', 2025, 'Ciencia ficción', 'Una IA a bordo de una nave generacional empieza a soñar.']
+  ];
+  const now = Date.now();
+  return data.map(([title, year, genre, overview], i) => ({
+    id: 'demo' + i, file: `${title} (${year}).mkv`, title, year: String(year), genre, overview,
+    rating: 6 + ((i * 7) % 30) / 10, dur: (88 + (i * 13) % 50) * 60000, added: new Date(now - i * 86400000 * 3).toISOString(),
+    thumb: '', poster: ''
+  }));
+}
+
+/* ============ Arranque y eventos ============ */
+function showSetup() {
+  $('#setup').classList.remove('hidden'); $('#home').classList.add('hidden'); $('#results').classList.add('hidden');
+  $('#searchBox').classList.add('hidden'); $('#refreshBtn').classList.add('hidden');
+  $('#cfgClient').value = cfg.clientId; $('#cfgFolder').value = cfg.folder; $('#cfgTmdb').value = cfg.tmdb;
+  document.querySelectorAll('#cfgPlayer button').forEach(b => b.classList.toggle('on', b.dataset.v === cfg.player));
+}
+function showHome() {
+  $('#setup').classList.add('hidden'); $('#home').classList.remove('hidden');
+  $('#searchBox').classList.remove('hidden'); $('#refreshBtn').classList.toggle('hidden', cfg.demo);
+  applyTmdb(); render();
+}
+async function refresh(interactive) {
+  try {
+    status('<span class="spin"></span>Conectando con Google…');
+    await getToken(interactive);
+    if (!cfg.folderId) { cfg.folderId = await resolveFolder(cfg.folder); LS.set('cfg', cfg); }
+    movies = await scan();
+    LS.set('catalog', movies);
+    applyTmdb(); render();
+    status(`${movies.length} películas cargadas`, 2500);
+    enrich().then(() => hideStatus());
+  } catch (e) {
+    status('⚠️ ' + esc(e.message), 6000);
+    if (!movies.length) showSetup();
+  }
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-play],[data-id],[data-close],[data-closeplayer],[data-done],[data-restart]');
+  if (!t) { if (e.target.id === 'sheet') closeSheet(); return; }
+  if (t.dataset.play) play(t.dataset.play);
+  else if (t.dataset.restart) play(t.dataset.restart, true);
+  else if (t.dataset.done) { progress[t.dataset.done].done = true; LS.set('progress', progress); closeSheet(); render(); }
+  else if ('close' in t.dataset) closeSheet();
+  else if ('closeplayer' in t.dataset) closePlayer();
+  else if (t.dataset.id) openSheet(t.dataset.id);
+});
+$('#q').addEventListener('input', e => search(e.target.value.trim()));
+$('#settingsBtn').onclick = showSetup;
+$('#refreshBtn').onclick = () => refresh(false);
+document.querySelectorAll('#cfgPlayer button').forEach(b => b.onclick = () => {
+  cfg.player = b.dataset.v; document.querySelectorAll('#cfgPlayer button').forEach(x => x.classList.toggle('on', x === b));
+});
+$('#connectBtn').onclick = () => {
+  const clientId = $('#cfgClient').value.trim(), folder = $('#cfgFolder').value.trim();
+  if (!clientId || !folder) return status('Falta el ID de cliente o la carpeta', 3000);
+  if (folder !== cfg.folder) cfg.folderId = '';
+  if (cfg.demo) { movies = []; progress = {}; LS.set('progress', progress); }
+  Object.assign(cfg, { clientId, folder, tmdb: $('#cfgTmdb').value.trim(), demo: false });
+  LS.set('cfg', cfg); showHome(); refresh(true);
+};
+$('#demoBtn').onclick = () => {
+  cfg.demo = true; LS.set('cfg', cfg);
+  movies = demoCatalog(); LS.set('catalog', movies);
+  if (!Object.keys(progress).length) {
+    progress = { demo1: { t: 2400, d: 6200, ts: Date.now() }, demo5: { t: 900, d: 5800, ts: Date.now() - 1e6 }, demo9: { t: 4100, d: 5400, ts: Date.now() - 2e6 } };
+    LS.set('progress', progress);
+  }
+  showHome();
+};
+addEventListener('scroll', () => $('#top').classList.toggle('solid', scrollY > 40), { passive: true });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+if (cfg.demo && movies.length) showHome();
+else if (cfg.clientId && cfg.folder) { showHome(); refresh(false); }
+else showSetup();
+</script>
+</body>
+</html>
