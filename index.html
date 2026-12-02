@@ -92,6 +92,7 @@ main{padding-bottom:calc(40px + var(--safe-b))}
 .empty{color:var(--muted);padding:0 var(--gut)}
 
 /* Ficha */
+.sheet.over-player{z-index:90}
 .sheet{position:fixed;inset:0;z-index:40;background:#000a;display:flex;align-items:center;justify-content:center;padding:24px;animation:fade .2s}
 .sheet .box{background:var(--bg2);border:1px solid #ff2bd655;width:min(820px,100%);max-height:calc(100vh - 48px);overflow:auto;border-radius:14px;box-shadow:0 20px 60px #000c,0 0 40px #ff2bd633}
 .sheet .back{position:relative;aspect-ratio:16/8;background-size:cover;background-position:center}
@@ -110,6 +111,47 @@ main{padding-bottom:calc(40px + var(--safe-b))}
 .player .ph .t{font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .player iframe,.player video{flex:1;width:100%;height:100%;border:0;background:#000}
 .player .msg{margin:auto;max-width:440px;text-align:center;color:var(--muted);padding:24px}
+.player .ph .vlc{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid #ff8a1f99;color:#ffd2a6;font-size:14px;font-weight:700;background:#ff8a1f1a;box-shadow:0 0 10px #ff8a1f44}
+/* Reproductor propio */
+.vp{position:relative;flex:1;overflow:hidden;background:#000;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.vp video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.vp .ui{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:space-between;transition:opacity .35s;
+  background:linear-gradient(#000b,#0000 22%,#0000 70%,#000c)}
+.vp.idle .ui{opacity:0;pointer-events:none}
+.vp.idle{cursor:none}
+.vp .ui .ph{position:static;background:none}
+.vp .mid{display:flex;align-items:center;justify-content:center;gap:min(10vw,90px)}
+.vp .cbtn{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#0006;border:1px solid #22e4ff77;color:#e6fdff;box-shadow:var(--glow-c);position:relative}
+.vp .cbtn svg{width:30px;height:30px}
+.vp .cbtn small{position:absolute;font-size:11px;font-weight:800;top:50%;left:50%;transform:translate(-50%,-30%)}
+.vp .cbtn.big{width:92px;height:92px;border-color:#ff2bd6aa;color:#fff;box-shadow:var(--glow-p);background:#ff2bd62a}
+.vp .cbtn.big svg{width:42px;height:42px}
+.vp .bot{padding:0 var(--gut) calc(var(--safe-b) + 18px)}
+.vp .seek{display:flex;align-items:center;gap:14px;font-variant-numeric:tabular-nums;font-size:14px;color:#e8e0ff}
+.vp input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;outline:0;margin:0;
+  background:linear-gradient(90deg,var(--pink) 0 var(--p,0%),#ffffff55 var(--p,0%) var(--b,0%),#ffffff22 var(--b,0%));box-shadow:0 0 8px #ff2bd655}
+.vp input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--pink);box-shadow:var(--glow-p)}
+.vp input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--pink)}
+.vp .tools{display:flex;align-items:center;gap:10px;margin-top:12px}
+.vp .tools .sp{flex:1}
+.vp .tbtn{height:40px;min-width:40px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#ffffff12;border:1px solid #ffffff2a;font-size:14px;font-weight:700;color:#f0e8ff}
+.vp .tbtn svg{width:20px;height:20px}
+.vp .tbtn.on{border-color:var(--cyan);color:#e6fdff;box-shadow:var(--glow-c);background:#22e4ff1f}
+.vp .subs{position:absolute;left:6%;right:6%;bottom:calc(var(--safe-b) + 40px);z-index:2;text-align:center;pointer-events:none;transition:bottom .35s}
+.vp:not(.idle) .subs{bottom:calc(var(--safe-b) + 130px)}
+.vp .subs span{display:inline;font-size:clamp(18px,3.2vw,34px);line-height:1.35;font-weight:600;color:#fff;background:#000a;padding:2px 10px;border-radius:6px;
+  text-shadow:0 0 2px #000,0 0 6px #ff2bd680;-webkit-box-decoration-break:clone;box-decoration-break:clone;white-space:pre-line}
+.vp .flash{position:absolute;top:50%;z-index:2;transform:translateY(-50%);padding:14px 20px;border-radius:999px;background:#0009;border:1px solid #22e4ff88;color:#e6fdff;font-weight:800;box-shadow:var(--glow-c);opacity:0;transition:opacity .3s;pointer-events:none}
+.vp .flash.l{left:12%}.vp .flash.r{right:12%}.vp .flash.show{opacity:1}
+.vp .wait{position:absolute;left:50%;top:50%;z-index:2;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:4px solid #ffffff22;border-top-color:var(--pink);border-right-color:var(--cyan);animation:sp 1s linear infinite;pointer-events:none}
+.vp .menu{position:absolute;right:var(--gut);bottom:calc(var(--safe-b) + 76px);z-index:4;min-width:220px;max-width:min(420px,80vw);background:#120c2ef5;border:1px solid #ff2bd666;border-radius:14px;padding:6px;box-shadow:0 10px 30px #000a,var(--glow-p)}
+.vp .menu button{display:block;width:100%;text-align:left;padding:11px 14px;border-radius:9px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vp .menu button.on{background:#ff2bd62e;color:#fff}
+.vp .menu h4{margin:6px 14px 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.vp .over{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#000c;padding:24px;text-align:center}
+.vp .over > div{max-width:440px}
+.vlcbox ol{color:#d6d6de;padding-left:22px;line-height:1.6}
+.vlcbox code{background:#0005;padding:1px 6px;border-radius:4px;font-size:13px;word-break:break-all}
 
 /* Configuración */
 .setup{max-width:720px;margin:0 auto;padding:calc(var(--safe-t) + 90px) var(--gut) 60px}
@@ -167,6 +209,7 @@ details code{background:#0005;padding:1px 6px;border-radius:4px;font-size:13px}
       <li>Nombra los archivos con título y año: <code>El padrino (1972).mkv</code>.</li>
       <li>Para poner una portada, añade una imagen con el mismo nombre (<code>El padrino (1972).jpg</code>), o <code>poster.jpg</code> si la película tiene su propia carpeta.</li>
       <li>Vale cualquier formato: MP4, MKV, AVI, MOV… El reproductor de Google Drive los convierte.</li>
+      <li>Subtítulos: pon un archivo <code>.srt</code> con el mismo nombre que la película (<code>El padrino (1972).srt</code> o <code>El padrino (1972).es.srt</code>).</li>
     </ol>
   </details>
 
@@ -187,10 +230,10 @@ details code{background:#0005;padding:1px 6px;border-radius:4px;font-size:13px}
   <div class="field">
     <label>Reproductor</label>
     <div class="seg" id="cfgPlayer">
-      <button data-v="drive">Google Drive (todos los formatos)</button>
-      <button data-v="direct">Directo (MP4/MOV, recuerda el minuto)</button>
+      <button data-v="auto">Chapichungas, calidad original (recomendado)</button>
+      <button data-v="drive">Siempre Google Drive</button>
     </div>
-    <small>Con "Directo" los MKV y AVI se abren igualmente con el reproductor de Drive.</small>
+    <small>Chapichungas reproduce el archivo original (sin bajar a 360p), con controles propios, subtítulos .srt y recuerda el minuto. Funciona con MP4 y MOV, y con los MKV que el iPad sabe abrir. Si no puede, usa Google Drive (menos calidad) y te ofrece "Ver en VLC" en calidad original.</small>
   </div>
   <div class="btns">
     <button class="btn red" id="connectBtn">Conectar con Google</button>
@@ -210,10 +253,13 @@ const LS = {
   set(k, v) { try { localStorage.setItem('cine.' + k, JSON.stringify(v)); } catch {} }
 };
 const VIDEO_EXT = /\.(mp4|m4v|mov|mkv|avi|wmv|flv|webm|mpg|mpeg|m2ts|ts|3gp|ogv|divx|vob)$/i;
-const NATIVE_EXT = /\.(mp4|m4v|mov)$/i;
+const NATIVE_EXT = /\.(mp4|m4v|mov|mkv|webm)$/i;   // se intentan en calidad original; si el iPad no puede, Drive
 const IMG_EXT = /\.(jpe?g|png|webp)$/i;
+const SUB_EXT = /\.(srt|vtt)$/i;
+const DEMO_VIDEO = 'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
 
-let cfg = Object.assign({ clientId: '', folder: '', folderId: '', tmdb: '', player: 'drive', demo: false }, LS.get('cfg', {}));
+let cfg = Object.assign({ clientId: '', folder: '', folderId: '', tmdb: '', player: 'auto', demo: false }, LS.get('cfg', {}));
+if (!cfg.pv) { cfg.player = 'auto'; cfg.pv = 2; LS.set('cfg', cfg); }   // nuevo reproductor: activarlo una vez para todos
 let movies = LS.get('catalog', []);
 let progress = LS.get('progress', {});      // id -> {t, d, ts, done}
 let tmdbCache = LS.get('tmdb', {});         // id -> datos
@@ -312,15 +358,20 @@ async function scan() {
     const vids = items.filter(f => f.mimeType.startsWith('video/') || VIDEO_EXT.test(f.name));
     const imgs = items.filter(f => f.mimeType.startsWith('image/') && IMG_EXT.test(f.name));
     const folders = items.filter(f => f.mimeType === 'application/vnd.google-apps.folder');
+    const subs = items.filter(f => SUB_EXT.test(f.name));
     for (const v of vids) {
       const base = v.name.replace(/\.[^.]+$/, '').toLowerCase();
       let img = imgs.find(i => i.name.replace(/\.[^.]+$/, '').toLowerCase() === base);
       if (!img && vids.length === 1) img = imgs.find(i => /poster|cover|portada|folder/i.test(i.name)) || imgs[0];
       const p = parseName(v.name);
+      // subtítulos: "Peli (2000).srt", "Peli (2000).es.srt"… o cualquiera si la película tiene carpeta propia
+      let sb = subs.filter(x => x.name.toLowerCase().startsWith(base));
+      if (!sb.length && vids.length === 1) sb = subs;
       found.push({
         id: v.id, file: v.name, title: p.title, year: p.year, genre: genre || 'Otras',
         added: v.createdTime, dur: +(v.videoMediaMetadata?.durationMillis || 0),
-        thumb: big(v.thumbnailLink), poster: img ? big(img.thumbnailLink) : ''
+        thumb: big(v.thumbnailLink), poster: img ? big(img.thumbnailLink) : '',
+        subs: sb.map(x => ({ id: x.id, name: x.name }))
       });
     }
     status(`<span class="spin"></span>Leyendo Drive… ${found.length} películas`);
@@ -435,7 +486,7 @@ function search(q) {
 function openSheet(id) {
   const m = byId(id); if (!m) return;
   const p = progress[id];
-  const sh = $('#sheet');
+  const sh = $('#sheet'); sh.classList.remove('over-player');
   const bd = backdropOf(m);
   sh.innerHTML = `<div class="box">
     <div class="back" style="${bd ? `background-image:url('${esc(bd)}')` : `background:linear-gradient(135deg,hsl(${hue(m.title)} 50% 25%),#120c2e)`}">
@@ -457,44 +508,295 @@ function openSheet(id) {
 const closeSheet = () => $('#sheet').classList.add('hidden');
 
 /* ============ Reproductor ============ */
-let saveTimer = null;
+const ICON = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+  rew: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg>',
+  fwd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg>',
+  full: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+  pip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="currentColor"/></svg>',
+  cc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.2a2.5 2.5 0 1 0 0 3.6M17 10.2a2.5 2.5 0 1 0 0 3.6"/></svg>',
+  vlc: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M10.6 2.8h2.8l1.2 4.4H9.4zM8.9 9h6.2l1.3 4.6H7.6zM7 15.4h10l1.5 4.6H5.5z"/></svg>'
+};
+const fmtT = s => {
+  s = Math.max(0, Math.floor(s || 0));
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
+};
+let saveTimer = null, vpCleanup = null;
+const isFsNow = () => document.fullscreenElement || document.webkitFullscreenElement;
+
+function headBar(m, withVlc) {
+  return `<div class="ph"><button class="iconbtn" data-closeplayer title="Volver">${ICON.back}</button><div class="t">${esc(m.title)}</div>
+    ${withVlc ? `<button class="vlc" data-vlc="${m.id}">${ICON.vlc}Ver en VLC</button>` : ''}</div>`;
+}
+
 async function play(id, fromStart) {
   const m = byId(id); if (!m) return;
   closeSheet();
+  vpCleanup?.(); vpCleanup = null; clearInterval(saveTimer);
   const pl = $('#player');
   const p = progress[id] || {};
   progress[id] = { ...p, ts: Date.now(), done: false, d: p.d || (m.dur ? m.dur / 1000 : 0), t: fromStart ? 0 : (p.t || 0) };
   LS.set('progress', progress);
-  const head = `<div class="ph"><button class="iconbtn" data-closeplayer><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button><div class="t">${esc(m.title)}</div></div>`;
-
-  if (cfg.demo) {
-    pl.innerHTML = head + `<div class="msg"><h2 style="color:#fff">Modo de ejemplo</h2>Aquí se reproduciría "${esc(m.title)}" desde tu Google Drive. Conecta tu cuenta en Ajustes para ver tus películas.</div>`;
-    progress[id].t = progress[id].t || (progress[id].d || 6000) * (0.15 + Math.random() * 0.5);
-    progress[id].d = progress[id].d || 6000;
-    LS.set('progress', progress);
-  } else if (cfg.player === 'direct' && NATIVE_EXT.test(m.file) && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {
-    const t = await getToken(false);
-    pl.innerHTML = head + `<video controls autoplay playsinline src="stream/${m.id}?t=${encodeURIComponent(t)}"></video>`;
-    const v = pl.querySelector('video');
-    const start = progress[id].t;
-    v.addEventListener('loadedmetadata', () => { if (start > 5 && start < v.duration - 30) v.currentTime = start - 3; progress[id].d = v.duration; }, { once: true });
-    v.addEventListener('error', () => drivePlayer(m, head), { once: true });
-    saveTimer = setInterval(() => {
-      if (!v.duration) return;
-      progress[id] = { t: v.currentTime, d: v.duration, ts: Date.now(), done: v.currentTime > v.duration - 120 };
-      LS.set('progress', progress);
-    }, 5000);
-  } else {
-    drivePlayer(m, head);
-  }
   pl.classList.remove('hidden');
   document.documentElement.style.overflow = 'hidden';
+
+  if (cfg.demo) {
+    // Modo de ejemplo: un vídeo libre (Big Buck Bunny) para probar los controles
+    ownPlayer(m, DEMO_VIDEO, progress[id].t, () => {
+      pl.innerHTML = headBar(m) + `<div class="msg"><h2 style="color:#fff">Modo de ejemplo</h2>Aquí se reproduciría "${esc(m.title)}" desde tu Google Drive.</div>`;
+    });
+  } else if (cfg.player !== 'drive' && NATIVE_EXT.test(m.file) && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    const t = await getToken(false).catch(() => null);
+    if (!t) return drivePlayer(m);
+    ownPlayer(m, `stream/${m.id}?t=${encodeURIComponent(t)}`, progress[id].t, () => {
+      drivePlayer(m);
+      status('El iPad no puede abrir este archivo tal cual: se ve con Google Drive (menos calidad). Para calidad original, toca "Ver en VLC".', 7000);
+    });
+  } else {
+    drivePlayer(m);
+    if (cfg.player !== 'drive') status('Este formato se ve con Google Drive, que baja la calidad. Para calidad original, toca "Ver en VLC".', 6000);
+  }
 }
-function drivePlayer(m, head) {
+
+function drivePlayer(m) {
   // El reproductor de Drive convierte MKV, AVI, etc. y funciona con la sesión de Google de Safari.
-  $('#player').innerHTML = head + `<iframe src="https://drive.google.com/file/d/${m.id}/preview" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+  vpCleanup?.(); vpCleanup = null;
+  $('#player').innerHTML = headBar(m, !cfg.demo) + `<iframe src="https://drive.google.com/file/d/${m.id}/preview" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
 }
+
+function ownPlayer(m, src, start, onFail) {
+  const id = m.id, pl = $('#player');
+  const canFs = !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
+  const hasPip = document.pictureInPictureEnabled || 'webkitSupportsPresentationMode' in HTMLVideoElement.prototype;
+  pl.innerHTML = `<div class="vp" id="vp">
+    <video playsinline autoplay preload="auto" src="${esc(src)}"></video>
+    <div class="subs"></div>
+    <div class="flash l">−10 s</div><div class="flash r">+10 s</div>
+    <div class="wait"></div>
+    <div class="ui">
+      ${headBar(m, !cfg.demo).replace('</div>\n', `</div>${hasPip ? `<button class="tbtn" data-a="pip" title="Imagen en imagen">${ICON.pip}</button>` : ''}`)}
+      <div class="mid">
+        <button class="cbtn" data-a="rew" title="Atrás 10 s">${ICON.rew}<small>10</small></button>
+        <button class="cbtn big" data-a="toggle" title="Reproducir / pausa">${ICON.play}</button>
+        <button class="cbtn" data-a="fwd" title="Adelante 10 s">${ICON.fwd}<small>10</small></button>
+      </div>
+      <div class="bot">
+        <div class="seek"><span class="cur">0:00</span><input type="range" min="0" max="1000" step="1" value="0" aria-label="Posición"><span class="left">0:00</span></div>
+        <div class="tools">
+          <button class="tbtn" data-a="speed" title="Velocidad">1×</button>
+          <span class="sp"></span>
+          ${m.subs?.length ? `<button class="tbtn" data-a="cc" title="Subtítulos">${ICON.cc}Subtítulos</button>` : ''}
+          ${canFs ? `<button class="tbtn" data-a="fs" title="Pantalla completa">${ICON.full}</button>` : ''}
+        </div>
+      </div>
+    </div></div>`;
+  const vp = $('#vp'), v = vp.querySelector('video'), range = vp.querySelector('input'), big = vp.querySelector('.cbtn.big');
+  const cur = vp.querySelector('.cur'), left = vp.querySelector('.left'), wait = vp.querySelector('.wait'), subsBox = vp.querySelector('.subs');
+  let dragging = false, idleT = null, started = false, lastT = start || 0, track = null, subSel = -1;
+
+  const save = () => {
+    if (!v.duration || !isFinite(v.duration)) return;
+    lastT = v.currentTime;
+    progress[id] = { ...progress[id], t: v.currentTime, d: v.duration, ts: Date.now(), done: v.currentTime > v.duration - 120 };
+    LS.set('progress', progress);
+  };
+  const paint = () => {
+    const d = v.duration || 0, t = v.currentTime || 0;
+    if (!dragging) range.value = d ? Math.round(t / d * 1000) : 0;
+    let b = 0; for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= t + 1) b = Math.max(b, v.buffered.end(i));
+    range.style.setProperty('--p', (range.value / 10) + '%');
+    range.style.setProperty('--b', (d ? b / d * 100 : 0) + '%');
+    cur.textContent = fmtT(dragging ? range.value / 1000 * d : t);
+    left.textContent = '-' + fmtT(d - (dragging ? range.value / 1000 * d : t));
+  };
+  const wake = () => {
+    vp.classList.remove('idle'); clearTimeout(idleT);
+    if (!v.paused && !vp.querySelector('.menu')) idleT = setTimeout(() => vp.classList.add('idle'), 3500);
+  };
+  const flash = side => { const f = vp.querySelector('.flash.' + side); f.classList.add('show'); clearTimeout(f.t); f.t = setTimeout(() => f.classList.remove('show'), 600); };
+  const skip = s => { if (!v.duration) return; v.currentTime = Math.min(v.duration - 1, Math.max(0, v.currentTime + s)); flash(s < 0 ? 'l' : 'r'); paint(); };
+  const toggle = () => { if (v.paused) v.play().catch(() => {}); else v.pause(); };
+  const fs = () => {
+    if (isFsNow()) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    const r = vp.requestFullscreen || vp.webkitRequestFullscreen;
+    if (r) r.call(vp); else v.webkitEnterFullscreen?.();
+  };
+  const pip = () => {
+    if (document.pictureInPictureElement) document.exitPictureInPicture();
+    else if (v.requestPictureInPicture) v.requestPictureInPicture().catch(() => {});
+    else if (v.webkitSetPresentationMode) v.webkitSetPresentationMode(v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
+  };
+  const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
+  const speed = b => { v.playbackRate = SPEEDS[(SPEEDS.indexOf(v.playbackRate) + 1) % SPEEDS.length]; b.textContent = v.playbackRate + '×'; b.classList.toggle('on', v.playbackRate !== 1); };
+
+  async function pickSub(i) {
+    subSel = i; LS.set('subOn', i >= 0);
+    subsBox.innerHTML = '';
+    if (track) { track.mode = 'disabled'; track.oncuechange = null; track = null; }
+    vp.querySelector('[data-a=cc]')?.classList.toggle('on', i >= 0);
+    if (i < 0) return;
+    try {
+      const cues = await loadSubs(m.subs[i]);
+      if (subSel !== i) return;
+      track = v.addTextTrack('subtitles', m.subs[i].name, 'es');
+      const Cue = window.VTTCue || window.TextTrackCue;
+      cues.forEach(c => track.addCue(new Cue(c.s, c.e, c.x)));
+      track.mode = 'hidden';
+      track.oncuechange = () => {
+        subsBox.innerHTML = [...(track.activeCues || [])].map(c => `<span>${subHtml(c.text)}</span>`).join('<br>');
+      };
+    } catch (e) { status('No he podido cargar los subtítulos', 3000); }
+  }
+  function subsMenu() {
+    const old = vp.querySelector('.menu'); if (old) { old.remove(); wake(); return; }
+    const mn = document.createElement('div'); mn.className = 'menu';
+    mn.innerHTML = `<h4>Subtítulos</h4><button data-s="-1" class="${subSel < 0 ? 'on' : ''}">Desactivados</button>` +
+      m.subs.map((s, i) => `<button data-s="${i}" class="${subSel === i ? 'on' : ''}">${esc(subLabel(s.name, m.file))}</button>`).join('');
+    vp.appendChild(mn); clearTimeout(idleT);
+  }
+
+  vp.addEventListener('click', e => {
+    const b = e.target.closest('[data-a],[data-s]');
+    const mn = vp.querySelector('.menu');
+    if (b?.dataset.s != null) { pickSub(+b.dataset.s); mn?.remove(); wake(); return; }
+    if (mn && !e.target.closest('.menu') && b?.dataset.a !== 'cc') { mn.remove(); wake(); return; }
+    if (b) {
+      e.stopPropagation();
+      ({ toggle, rew: () => skip(-10), fwd: () => skip(10), fs, pip, cc: subsMenu, speed: () => speed(b) })[b.dataset.a]?.();
+      wake(); return;
+    }
+    if (e.target.closest('[data-closeplayer],[data-vlc],input')) return;
+    // tocar el vídeo: mostrar/ocultar controles; doble toque en un lado: ±10 s
+    const now = Date.now(), side = e.clientX < innerWidth / 2 ? -10 : 10;
+    if (now - (vp.lastTap || 0) < 300) { skip(side); vp.lastTap = 0; clearTimeout(vp.tapT); return; }
+    vp.lastTap = now;
+    vp.tapT = setTimeout(() => { if (vp.classList.contains('idle')) wake(); else { clearTimeout(idleT); if (!v.paused) vp.classList.add('idle'); } }, 280);
+  });
+  vp.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wake(); });
+  range.addEventListener('input', () => { dragging = true; paint(); wake(); });
+  range.addEventListener('change', () => { if (v.duration) v.currentTime = range.value / 1000 * v.duration; dragging = false; paint(); save(); });
+
+  const failT = setTimeout(() => { if (!started) { vpCleanup?.(); vpCleanup = null; onFail(); } }, 20000);
+  v.addEventListener('loadedmetadata', () => {
+    clearTimeout(failT);
+    if (!started && start > 5 && start < v.duration - 30) {
+      v.currentTime = start - 3;
+      status(`Continuando desde ${fmtT(start - 3)} &nbsp;<button class="btn ghost" style="padding:4px 12px" data-restart="${id}">Desde el principio</button>`, 6000);
+    } else if (started && lastT) v.currentTime = lastT;
+    started = true;
+    progress[id].d = v.duration; paint();
+    if (m.subs?.length && LS.get('subOn', false)) pickSub(0);
+  });
+  v.addEventListener('timeupdate', paint);
+  v.addEventListener('progress', paint);
+  v.addEventListener('play', () => { big.innerHTML = ICON.pause; wake(); });
+  v.addEventListener('pause', () => { big.innerHTML = ICON.play; wake(); save(); });
+  v.addEventListener('waiting', () => wait.classList.remove('hidden'));
+  ['playing', 'canplay', 'pause'].forEach(ev => v.addEventListener(ev, () => wait.classList.add('hidden')));
+  v.addEventListener('ended', () => { save(); vp.classList.remove('idle'); });
+  v.addEventListener('error', async () => {
+    save();
+    if (!started) { clearTimeout(failT); vpCleanup?.(); vpCleanup = null; return onFail(); }
+    // a mitad de película: casi siempre es que la sesión de Google (1 h) ha caducado
+    const ov = document.createElement('div'); ov.className = 'over';
+    ov.innerHTML = `<div><h2 style="color:#fff">Se ha cortado la conexión</h2><p style="color:var(--muted)">Suele pasar cuando la sesión de Google caduca (dura una hora).</p>
+      <div class="btns" style="justify-content:center"><button class="btn play">${ICON.play}Seguir viendo</button></div></div>`;
+    vp.appendChild(ov);
+    ov.querySelector('button').onclick = async () => {
+      token = null;
+      try {
+        const t = await getToken(false);
+        ov.remove(); v.src = `stream/${id}?t=${encodeURIComponent(t)}`; v.play().catch(() => {});
+      } catch { status('No he podido renovar la sesión. Vuelve atrás y prueba otra vez.', 5000); }
+    };
+  });
+
+  const onKey = e => {
+    if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+    const k = e.key;
+    if (k === ' ' || k === 'k') { e.preventDefault(); toggle(); }
+    else if (k === 'ArrowLeft' || k === 'j') { e.preventDefault(); skip(-10); }
+    else if (k === 'ArrowRight' || k === 'l') { e.preventDefault(); skip(10); }
+    else if (k === 'f' && canFs) fs();
+    else if (k === 'Escape' && !isFsNow()) closePlayer();
+    else return;
+    wake();
+  };
+  const onHide = () => { if (document.hidden) save(); };
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('visibilitychange', onHide);
+  saveTimer = setInterval(save, 5000);
+  vpCleanup = () => {
+    clearTimeout(failT); save(); clearInterval(saveTimer); clearTimeout(idleT);
+    document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onHide);
+    if (isFsNow()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    v.pause(); v.removeAttribute('src'); v.load();
+  };
+  wake();
+}
+
+/* Subtítulos .srt / .vtt desde Drive */
+const subCache = {};
+async function loadSubs(s) {
+  if (subCache[s.id]) return subCache[s.id];
+  const t = await getToken(false);
+  const r = await fetch(`https://www.googleapis.com/drive/v3/files/${s.id}?alt=media&supportsAllDrives=true`, { headers: { Authorization: 'Bearer ' + t } });
+  if (!r.ok) throw new Error('subs ' + r.status);
+  const buf = await r.arrayBuffer();
+  let txt;
+  try { txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { txt = new TextDecoder('windows-1252').decode(buf); } // los .srt en español a menudo vienen en Latin-1
+  return (subCache[s.id] = parseSubs(txt));
+}
+function parseSubs(txt) {
+  const ts = x => { const p = x.trim().replace(',', '.').split(':').map(Number); return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]; };
+  const out = [];
+  for (const block of txt.replace(/^﻿/, '').replace(/\r/g, '').split(/\n{2,}/)) {
+    const lines = block.split('\n');
+    const i = lines.findIndex(l => l.includes('-->'));
+    if (i < 0) continue;
+    const [a, b] = lines[i].split('-->');
+    const s = ts(a), e = ts(b.trim().split(/\s+/)[0]);
+    const x = lines.slice(i + 1).join('\n').trim();
+    if (x && isFinite(s) && isFinite(e)) out.push({ s, e, x });
+  }
+  return out;
+}
+const subHtml = t => esc(t).replace(/&lt;(\/?)(i|b|u)&gt;/gi, '<$1$2>').replace(/\{\\[^}]*\}/g, '');
+function subLabel(name, file) {
+  const base = file.replace(/\.[^.]+$/, '');
+  let l = name.replace(/\.(srt|vtt)$/i, '');
+  if (l.toLowerCase().startsWith(base.toLowerCase())) l = l.slice(base.length).replace(/^[\s._-]+/, '');
+  const LANG = { es: 'Español', spa: 'Español', esp: 'Español', en: 'Inglés', eng: 'Inglés', fr: 'Francés', fre: 'Francés', it: 'Italiano', pt: 'Portugués', de: 'Alemán', ca: 'Catalán', forced: 'Forzados' };
+  return l ? l.split(/[._ -]+/).map(w => LANG[w.toLowerCase()] || w).join(' ') : 'Subtítulos';
+}
+
+/* Ver en VLC (MKV, AVI, pistas de audio y subtítulos incluidos) */
+function vlcHelp(id) {
+  const m = byId(id); if (!m) return;
+  document.querySelector('#vp video')?.pause();
+  const folder = /^https?:|^[\w-]{25,}$/.test(cfg.folder || '') ? 'tu carpeta de películas' : `<code>${esc(cfg.folder || 'de películas')}</code>`;
+  const sh = $('#sheet');
+  sh.innerHTML = `<div class="box vlcbox"><div class="body" style="margin-top:0;padding-top:26px">
+    <button class="iconbtn close" data-close style="float:right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h2>Ver en VLC</h2>
+    <p>VLC reproduce cualquier formato (MKV, AVI…) y te deja cambiar el idioma y los subtítulos que lleve la película. Lee tu Google Drive directamente:</p>
+    <ol>
+      <li>Instala VLC (gratis) si no lo tienes.</li>
+      <li>Ábrelo y ve a la pestaña <b>Red</b> → <b>Servicios en la nube</b> → <b>Google Drive</b>, e inicia sesión (solo la primera vez).</li>
+      <li>Entra en ${folder}${m.genre !== 'Otras' ? ` → <code>${esc(m.genre)}</code>` : ''} y toca <code>${esc(m.file)}</code>.</li>
+    </ol>
+    <div class="btns">
+      <a class="btn play" href="vlc-x-callback://x-callback-url/" style="text-decoration:none">${ICON.vlc}Abrir VLC</a>
+      <a class="btn ghost" href="https://apps.apple.com/app/vlc-media-player/id650377962" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Instalar VLC</a>
+    </div></div></div>`;
+  sh.classList.add('over-player'); sh.classList.remove('hidden');
+}
+
 function closePlayer() {
+  vpCleanup?.(); vpCleanup = null;
   clearInterval(saveTimer);
   const pl = $('#player'); pl.classList.add('hidden'); pl.innerHTML = '';
   document.documentElement.style.overflow = '';
@@ -556,13 +858,14 @@ async function refresh(interactive) {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-play],[data-id],[data-close],[data-closeplayer],[data-done],[data-restart]');
+  const t = e.target.closest('[data-play],[data-id],[data-close],[data-closeplayer],[data-done],[data-restart],[data-vlc]');
   if (!t) { if (e.target.id === 'sheet') closeSheet(); return; }
   if (t.dataset.play) play(t.dataset.play);
-  else if (t.dataset.restart) play(t.dataset.restart, true);
+  else if (t.dataset.restart) { hideStatus(); play(t.dataset.restart, true); }
   else if (t.dataset.done) { progress[t.dataset.done].done = true; LS.set('progress', progress); closeSheet(); render(); }
   else if ('close' in t.dataset) closeSheet();
   else if ('closeplayer' in t.dataset) closePlayer();
+  else if (t.dataset.vlc) vlcHelp(t.dataset.vlc);
   else if (t.dataset.id) openSheet(t.dataset.id);
 });
 $('#q').addEventListener('input', e => search(e.target.value.trim()));
