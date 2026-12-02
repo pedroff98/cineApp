@@ -261,8 +261,8 @@ const IMG_EXT = /\.(jpe?g|png|webp)$/i;
 const SUB_EXT = /\.(srt|vtt)$/i;
 const DEMO_VIDEO = 'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
 
-let cfg = Object.assign({ clientId: '', folder: '', folderId: '', tmdb: '', player: 'auto', demo: false }, LS.get('cfg', {}));
-if (!cfg.pv) { cfg.player = 'auto'; cfg.pv = 2; LS.set('cfg', cfg); }   // nuevo reproductor: activarlo una vez para todos
+let cfg = Object.assign({ clientId: '', folder: '', folderId: '', tmdb: '', player: 'native', demo: false }, LS.get('cfg', {}));
+if ((cfg.pv || 0) < 3) { cfg.player = 'native'; cfg.pv = 3; LS.set('cfg', cfg); }   // Pedro eligió el reproductor del iPad: activarlo una vez
 let movies = LS.get('catalog', []);
 let progress = LS.get('progress', {});      // id -> {t, d, ts, done}
 let tmdbCache = LS.get('tmdb', {});         // id -> datos
