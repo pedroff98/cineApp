@@ -1,6 +1,6 @@
 // Service worker de Chapichungas TV: guarda la app para abrir rápido y,
 // para MP4/MOV, reenvía el vídeo desde Google Drive con tu sesión.
-const SHELL = 'cine-shell-v2';
+const SHELL = 'cine-shell-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
