@@ -358,7 +358,11 @@ async function scan() {
   const found = [];
   async function walk(folderId, genre, depth) {
     const items = await listChildren(folderId);
-    const vids = items.filter(f => f.mimeType.startsWith('video/') || VIDEO_EXT.test(f.name));
+    let vids = items.filter(f => f.mimeType.startsWith('video/') || VIDEO_EXT.test(f.name));
+    // si una película ya tiene su versión MP4 (convertida), se esconde el MKV/AVI repetido
+    const stem = f => f.name.replace(/\.[^.]+$/, '').toLowerCase();
+    const mp4s = new Set(vids.filter(f => /\.(mp4|m4v|mov)$/i.test(f.name)).map(stem));
+    vids = vids.filter(f => /\.(mp4|m4v|mov)$/i.test(f.name) || !mp4s.has(stem(f)));
     const imgs = items.filter(f => f.mimeType.startsWith('image/') && IMG_EXT.test(f.name));
     const folders = items.filter(f => f.mimeType === 'application/vnd.google-apps.folder');
     const subs = items.filter(f => SUB_EXT.test(f.name));
@@ -790,7 +794,7 @@ function subLabel(name, file) {
   const base = file.replace(/\.[^.]+$/, '');
   let l = name.replace(/\.(srt|vtt)$/i, '');
   if (l.toLowerCase().startsWith(base.toLowerCase())) l = l.slice(base.length).replace(/^[\s._-]+/, '');
-  const LANG = { es: 'Español', spa: 'Español', esp: 'Español', en: 'Inglés', eng: 'Inglés', fr: 'Francés', fre: 'Francés', it: 'Italiano', pt: 'Portugués', de: 'Alemán', ca: 'Catalán', forced: 'Forzados' };
+  const LANG = { es: 'Español', spa: 'Español', esp: 'Español', en: 'Inglés', eng: 'Inglés', fr: 'Francés', fre: 'Francés', fra: 'Francés', it: 'Italiano', ita: 'Italiano', pt: 'Portugués', por: 'Portugués', de: 'Alemán', ger: 'Alemán', deu: 'Alemán', ca: 'Catalán', cat: 'Catalán', ja: 'Japonés', jpn: 'Japonés', sub: 'Subtítulos', forced: '(forzados)' };
   return l ? l.split(/[._ -]+/).map(w => LANG[w.toLowerCase()] || w).join(' ') : 'Subtítulos';
 }
 
