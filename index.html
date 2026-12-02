@@ -150,6 +150,8 @@ main{padding-bottom:calc(40px + var(--safe-b))}
 .vp .menu h4{margin:6px 14px 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .vp .over{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#000c;padding:24px;text-align:center}
 .vp .over > div{max-width:440px}
+.vp.native .ui{inset:0 0 auto 0;background:linear-gradient(#000b,#0000)}
+.vp.native .mid,.vp.native .bot,.vp.native .flash,.vp.native .subs{display:none}
 .vlcbox ol{color:#d6d6de;padding-left:22px;line-height:1.6}
 .vlcbox code{background:#0005;padding:1px 6px;border-radius:4px;font-size:13px;word-break:break-all}
 
@@ -258,10 +260,11 @@ details code{background:#0005;padding:1px 6px;border-radius:4px;font-size:13px}
   <div class="field">
     <label>Reproductor</label>
     <div class="seg" id="cfgPlayer">
-      <button data-v="auto">Chapichungas, calidad original (recomendado)</button>
-      <button data-v="drive">Siempre Google Drive</button>
+      <button data-v="auto">Chapichungas</button>
+      <button data-v="native">El del iPad</button>
+      <button data-v="drive">Google Drive</button>
     </div>
-    <small>Chapichungas reproduce el archivo original (sin bajar a 360p), con controles propios, subtítulos .srt y recuerda el minuto. Funciona con MP4 y MOV, y con los MKV que el iPad sabe abrir. Si no puede, usa Google Drive (menos calidad) y te ofrece "Ver en VLC" en calidad original.</small>
+    <small><b>Chapichungas</b>: controles neón y subtítulos .srt. <b>El del iPad</b>: el reproductor de Apple a pantalla completa, con AirPlay. Los dos ven el archivo en calidad original y recuerdan el minuto (MP4, MOV y los MKV que el iPad sabe abrir). Lo demás se abre con Google Drive, con menos calidad, y tiene el botón "Ver en VLC".</small>
   </div>
   <div class="btns">
     <button class="btn red" id="connectBtn">Conectar con Google</button>
@@ -300,8 +303,8 @@ const IMG_EXT = /\.(jpe?g|png|webp)$/i;
 const SUB_EXT = /\.(srt|vtt)$/i;
 const DEMO_VIDEO = 'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
 
-let cfg = Object.assign({ clientId: '', folder: '', folderId: '', tmdb: '', player: 'auto', demo: false }, LS.get('cfg', {}));
-if (!cfg.pv) { cfg.player = 'auto'; cfg.pv = 2; LS.set('cfg', cfg); }   // nuevo reproductor: activarlo una vez para todos
+let cfg = Object.assign({ clientId: '', folder: '', folderId: '', tmdb: '', player: 'native', demo: false }, LS.get('cfg', {}));
+if ((cfg.pv || 0) < 3) { cfg.player = 'native'; cfg.pv = 3; LS.set('cfg', cfg); }   // Pedro eligió el reproductor del iPad: activarlo una vez
 let movies = LS.get('catalog', []);
 let progress = LS.get('progress', {});      // id -> {t, d, ts, done}
 let tmdbCache = LS.get('tmdb', {});         // id -> datos
@@ -430,7 +433,11 @@ async function scan() {
   const found = [];
   async function walk(folderId, genre, depth) {
     const items = await listChildren(folderId);
-    const vids = items.filter(f => f.mimeType.startsWith('video/') || VIDEO_EXT.test(f.name));
+    let vids = items.filter(f => f.mimeType.startsWith('video/') || VIDEO_EXT.test(f.name));
+    // si una película ya tiene su versión MP4 (convertida), se esconde el MKV/AVI repetido
+    const stem = f => f.name.replace(/\.[^.]+$/, '').toLowerCase();
+    const mp4s = new Set(vids.filter(f => /\.(mp4|m4v|mov)$/i.test(f.name)).map(stem));
+    vids = vids.filter(f => /\.(mp4|m4v|mov)$/i.test(f.name) || !mp4s.has(stem(f)));
     const imgs = items.filter(f => f.mimeType.startsWith('image/') && IMG_EXT.test(f.name));
     const folders = items.filter(f => f.mimeType === 'application/vnd.google-apps.folder');
     const subs = items.filter(f => SUB_EXT.test(f.name));
@@ -646,8 +653,9 @@ function ownPlayer(m, src, start, onFail) {
   const id = m.id, pl = $('#player');
   const canFs = !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
   const hasPip = document.pictureInPictureEnabled || 'webkitSupportsPresentationMode' in HTMLVideoElement.prototype;
-  pl.innerHTML = `<div class="vp" id="vp">
-    <video playsinline autoplay preload="auto" src="${esc(src)}"></video>
+  const native = cfg.player === 'native';
+  pl.innerHTML = `<div class="vp${native ? ' native' : ''}" id="vp">
+    <video playsinline autoplay preload="auto"${native ? ' controls' : ''} src="${esc(src)}"></video>
     <div class="subs"></div>
     <div class="flash l">−10 s</div><div class="flash r">+10 s</div>
     <div class="wait"></div>
@@ -763,8 +771,24 @@ function ownPlayer(m, src, start, onFail) {
     } else if (started && lastT) v.currentTime = lastT;
     started = true;
     progress[id].d = v.duration; paint();
-    if (m.subs?.length && LS.get('subOn', false)) pickSub(0);
+    if (native) {
+      nativeSubs();
+      try { v.webkitEnterFullscreen ? v.webkitEnterFullscreen() : null; } catch {}
+    } else if (m.subs?.length && LS.get('subOn', false)) pickSub(0);
   });
+  // Reproductor de Apple: los subtítulos van como pistas normales y se eligen en su menú
+  async function nativeSubs() {
+    for (const [i, s] of (m.subs || []).entries()) {
+      try {
+        const cues = await loadSubs(s);
+        const vtt = 'WEBVTT\n\n' + cues.map(c => `${vttT(c.s)} --> ${vttT(c.e)}\n${c.x}`).join('\n\n');
+        const tr = document.createElement('track');
+        Object.assign(tr, { kind: 'subtitles', label: subLabel(s.name, m.file), srclang: 'es', src: URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' })) });
+        if (i === 0 && LS.get('subOn', false)) tr.default = true;
+        v.appendChild(tr);
+      } catch {}
+    }
+  }
   v.addEventListener('timeupdate', paint);
   v.addEventListener('progress', paint);
   v.addEventListener('play', () => { big.innerHTML = ICON.pause; wake(); });
@@ -839,12 +863,13 @@ function parseSubs(txt) {
   }
   return out;
 }
+const vttT = s => new Date(s * 1000).toISOString().slice(11, 23);
 const subHtml = t => esc(t).replace(/&lt;(\/?)(i|b|u)&gt;/gi, '<$1$2>').replace(/\{\\[^}]*\}/g, '');
 function subLabel(name, file) {
   const base = file.replace(/\.[^.]+$/, '');
   let l = name.replace(/\.(srt|vtt)$/i, '');
   if (l.toLowerCase().startsWith(base.toLowerCase())) l = l.slice(base.length).replace(/^[\s._-]+/, '');
-  const LANG = { es: 'Español', spa: 'Español', esp: 'Español', en: 'Inglés', eng: 'Inglés', fr: 'Francés', fre: 'Francés', it: 'Italiano', pt: 'Portugués', de: 'Alemán', ca: 'Catalán', forced: 'Forzados' };
+  const LANG = { es: 'Español', spa: 'Español', esp: 'Español', en: 'Inglés', eng: 'Inglés', fr: 'Francés', fre: 'Francés', fra: 'Francés', it: 'Italiano', ita: 'Italiano', pt: 'Portugués', por: 'Portugués', de: 'Alemán', ger: 'Alemán', deu: 'Alemán', ca: 'Catalán', cat: 'Catalán', ja: 'Japonés', jpn: 'Japonés', sub: 'Subtítulos', forced: '(forzados)' };
   return l ? l.split(/[._ -]+/).map(w => LANG[w.toLowerCase()] || w).join(' ') : 'Subtítulos';
 }
 
@@ -958,6 +983,7 @@ $('#settingsBtn').onclick = showSetup;
 $('#refreshBtn').onclick = () => refresh(false);
 document.querySelectorAll('#cfgPlayer button').forEach(b => b.onclick = () => {
   cfg.player = b.dataset.v; document.querySelectorAll('#cfgPlayer button').forEach(x => x.classList.toggle('on', x === b));
+  LS.set('cfg', cfg); status('Reproductor cambiado', 1500);
 });
 $('#connectBtn').onclick = () => {
   const clientId = $('#cfgClient').value.trim(), folder = $('#cfgFolder').value.trim(), pin = $('#cfgPin').value.trim();
