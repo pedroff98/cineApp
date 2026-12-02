@@ -175,6 +175,29 @@ details code{background:#0005;padding:1px 6px;border-radius:4px;font-size:13px}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid #fff4;border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:8px}
 @keyframes sp{to{transform:rotate(360deg)}}
 
+.status .btn{padding:6px 14px;margin-left:10px;font-size:14px}
+
+/* Pantalla de PIN */
+.lock{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  padding:calc(var(--safe-t) + 20px) 20px calc(var(--safe-b) + 20px);text-align:center;
+  background:radial-gradient(90% 60% at 50% 30%,#3b0f5c 0%,#07051a 70%)}
+.lock .logo{margin:0 0 6px;font-size:clamp(26px,6vw,44px);white-space:normal}
+.lock h2{margin:0;font-size:22px;color:#e8fdff;text-shadow:0 0 6px #22e4ff99,0 0 16px #22e4ff44}
+.lock .msg{min-height:20px;color:var(--muted);font-size:15px;max-width:420px}
+.lock .msg.err{color:#ff7ad9}
+.dots{display:flex;gap:14px;height:18px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--cyan);box-shadow:var(--glow-c)}
+.dots i.on{background:var(--pink);border-color:var(--pink);box-shadow:var(--glow-p)}
+.dots.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:16px}
+.pad button{width:76px;height:76px;border-radius:50%;font:28px "Righteous",sans-serif;color:#fff;background:#ffffff0a;border:1.5px solid #ff2bd688;box-shadow:inset 0 0 12px #ff2bd622}
+.pad button:active{background:#ff2bd640;box-shadow:var(--glow-p)}
+.pad button.k-ok{border-color:var(--cyan);box-shadow:inset 0 0 12px #22e4ff33;font-size:18px}
+.pad button.k-del{font-size:22px}
+.lock .forgot{color:var(--muted);font-size:14px;text-decoration:underline;padding:8px}
+@media (max-height:620px){.pad{grid-template-columns:repeat(3,62px);gap:10px}.pad button{width:62px;height:62px;font-size:24px}.lock .logo{display:none}}
+
 @media (prefers-reduced-motion:reduce){.logo,.logo span{animation:none}}
 @media (max-width:600px){
   .search{width:auto;flex:1}
@@ -230,6 +253,11 @@ details code{background:#0005;padding:1px 6px;border-radius:4px;font-size:13px}
     <small>Gratis en themoviedb.org → Ajustes → API. Sin ella se usan tus imágenes o las miniaturas de Drive.</small>
   </div>
   <div class="field">
+    <label for="cfgPin">Tu PIN para entrar</label>
+    <input id="cfgPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="De 4 a 8 números" autocomplete="off">
+    <small id="cfgPinHelp">Al abrir la app solo te pedirá este PIN. El ID, la carpeta y la clave quedan guardados en este iPad.</small>
+  </div>
+  <div class="field">
     <label>Reproductor</label>
     <div class="seg" id="cfgPlayer">
       <button data-v="auto">Chapichungas</button>
@@ -242,6 +270,20 @@ details code{background:#0005;padding:1px 6px;border-radius:4px;font-size:13px}
     <button class="btn red" id="connectBtn">Conectar con Google</button>
     <button class="btn ghost" id="demoBtn">Ver con películas de ejemplo</button>
   </div>
+</section>
+
+<section id="lock" class="lock hidden">
+  <div class="logo">CHAPICHUNGAS <span>TV</span></div>
+  <h2 id="lockTitle">Escribe tu PIN</h2>
+  <div class="dots" id="lockDots"></div>
+  <div class="msg" id="lockMsg"></div>
+  <div class="pad" id="lockPad">
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button data-k="del" class="k-del" aria-label="Borrar">⌫</button><button data-k="0">0</button><button data-k="ok" class="k-ok">Entrar</button>
+  </div>
+  <button class="forgot" id="lockForgot">¿Has olvidado el PIN?</button>
 </section>
 
 <div id="sheet" class="sheet hidden"></div>
@@ -266,7 +308,10 @@ if ((cfg.pv || 0) < 3) { cfg.player = 'native'; cfg.pv = 3; LS.set('cfg', cfg); 
 let movies = LS.get('catalog', []);
 let progress = LS.get('progress', {});      // id -> {t, d, ts, done}
 let tmdbCache = LS.get('tmdb', {});         // id -> datos
-let token = null, tokenExp = 0, tokenClient = null;
+// La sesión de Google (dura ~1 h) se guarda para no pasar por Google en cada arranque
+let { v: token = null, exp: tokenExp = 0 } = LS.get('tok', {}) || {};
+let tokenClient = null, tokenClientId = '', tokenWait = null, tokenPend = null;
+try { navigator.storage?.persist?.(); } catch {}   // pide al iPad que no borre los datos guardados
 
 /* ============ Utilidades ============ */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -304,29 +349,59 @@ function loadGIS() {
     document.head.appendChild(s);
   });
 }
-async function getToken(interactive) {
-  if (token && Date.now() < tokenExp - 60000) return token;
-  await loadGIS();
-  return new Promise((res, rej) => {
-    tokenClient = google.accounts.oauth2.initTokenClient({
-      client_id: cfg.clientId,
-      scope: 'https://www.googleapis.com/auth/drive.readonly',
-      callback: r => {
-        if (r.error) return rej(new Error(r.error));
-        token = r.access_token; tokenExp = Date.now() + r.expires_in * 1000;
-        LS.set('signedIn', true); res(token);
-      },
-      error_callback: e => rej(new Error(e.type || 'cancelado'))
-    });
-    tokenClient.requestAccessToken({ prompt: interactive ? 'consent' : '' });
+const tokenOk = (margin = 60000) => !!token && Date.now() < tokenExp - margin;
+function initTokenClient() {
+  if (!window.google?.accounts?.oauth2 || !cfg.clientId) return false;
+  const key = cfg.clientId + '|' + (cfg.email || '');
+  if (tokenClient && tokenClientId === key) return true;
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: cfg.clientId,
+    scope: 'https://www.googleapis.com/auth/drive.readonly',
+    ...(cfg.email ? { login_hint: cfg.email } : {}),
+    callback: r => {
+      const p = tokenPend; tokenPend = null; tokenWait = null;
+      if (r.error) return p?.rej(Object.assign(new Error(r.error), { auth: true }));
+      token = r.access_token; tokenExp = Date.now() + r.expires_in * 1000;
+      LS.set('tok', { v: token, exp: tokenExp });
+      p?.res(token);
+    },
+    error_callback: e => {
+      const p = tokenPend; tokenPend = null; tokenWait = null;
+      p?.rej(Object.assign(new Error(e.type === 'popup_closed' ? 'Has cerrado la ventana de Google' : 'Hace falta conectar con Google'), { auth: true }));
+    }
   });
+  tokenClientId = key;
+  return true;
+}
+// Abre Google. En el iPad tiene que llamarse justo al tocar algo (si no, Safari bloquea la ventana).
+// Si ya diste permiso, la ventana se abre y se cierra sola.
+function askGoogle(prompt = '') {
+  if (!initTokenClient()) return Promise.reject(Object.assign(new Error('Hace falta conectar con Google'), { auth: true }));
+  if (tokenWait) return tokenWait;
+  tokenWait = new Promise((res, rej) => { tokenPend = { res, rej }; });
+  const w = tokenWait;
+  setTimeout(() => { if (tokenWait === w) { tokenPend?.rej(Object.assign(new Error('Google no ha respondido'), { auth: true })); tokenPend = null; tokenWait = null; } }, 120000);
+  tokenClient.requestAccessToken({ prompt });
+  return w;
+}
+// Sin "await" antes de askGoogle, para que cuente como el mismo toque
+function getToken(interactive) {
+  if (tokenOk()) return Promise.resolve(token);
+  if (tokenWait) return tokenWait;
+  if (tokenClient && tokenClientId.startsWith(cfg.clientId + '|')) return askGoogle(interactive ? 'consent' : '');
+  return loadGIS().then(() => askGoogle(interactive ? 'consent' : ''));
+}
+function forgetToken() { token = null; tokenExp = 0; LS.set('tok', {}); }
+// Aviso con botón cuando hace falta un toque para volver a entrar en Google
+function needTap() {
+  status(`Hay que reconectar con Google <button class="btn play" data-reconnect>Conectar</button>`);
 }
 async function drive(path, params = {}) {
   const t = await getToken(false);
   const u = new URL('https://www.googleapis.com/drive/v3/' + path);
-  Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
+  Object.entries(params).forEach(([k, v]) => k !== '_retry' && u.searchParams.set(k, v));
   const r = await fetch(u, { headers: { Authorization: 'Bearer ' + t } });
-  if (r.status === 401) { token = null; return drive(path, params); }
+  if (r.status === 401 && !params._retry) { forgetToken(); return drive(path, { ...params, _retry: 1 }); }
   if (!r.ok) throw new Error('Drive respondió ' + r.status);
   return r.json();
 }
@@ -730,7 +805,7 @@ function ownPlayer(m, src, start, onFail) {
       <div class="btns" style="justify-content:center"><button class="btn play">${ICON.play}Seguir viendo</button></div></div>`;
     vp.appendChild(ov);
     ov.querySelector('button').onclick = async () => {
-      token = null;
+      forgetToken();
       try {
         const t = await getToken(false);
         ov.remove(); v.src = `stream/${id}?t=${encodeURIComponent(t)}`; v.play().catch(() => {});
@@ -858,7 +933,10 @@ function demoCatalog() {
 function showSetup() {
   $('#setup').classList.remove('hidden'); $('#home').classList.add('hidden'); $('#results').classList.add('hidden');
   $('#searchBox').classList.add('hidden'); $('#refreshBtn').classList.add('hidden');
-  $('#cfgClient').value = cfg.clientId; $('#cfgFolder').value = cfg.folder; $('#cfgTmdb').value = cfg.tmdb;
+  $('#cfgClient').value = cfg.clientId; $('#cfgFolder').value = cfg.folder; $('#cfgTmdb').value = cfg.tmdb; $('#cfgPin').value = '';
+  $('#cfgPin').placeholder = cfg.pin ? 'Déjalo vacío para no cambiarlo' : 'De 4 a 8 números';
+  $('#cfgPinHelp').textContent = 'Al abrir la app solo te pedirá este PIN. El ID, la carpeta y la clave quedan guardados en este iPad.' +
+    (isIOS && !navigator.standalone ? ' Ábrela siempre desde su icono en la pantalla de inicio: Safari y el icono guardan los datos por separado.' : '');
   document.querySelectorAll('#cfgPlayer button').forEach(b => b.classList.toggle('on', b.dataset.v === cfg.player));
 }
 function showHome() {
@@ -870,6 +948,9 @@ async function refresh(interactive) {
   try {
     status('<span class="spin"></span>Conectando con Google…');
     await getToken(interactive);
+    if (!cfg.email) {
+      try { cfg.email = (await drive('about', { fields: 'user(emailAddress)' })).user.emailAddress; LS.set('cfg', cfg); initTokenClient(); } catch {}
+    }
     if (!cfg.folderId) { cfg.folderId = await resolveFolder(cfg.folder); LS.set('cfg', cfg); }
     movies = await scan();
     LS.set('catalog', movies);
@@ -877,13 +958,16 @@ async function refresh(interactive) {
     status(`${movies.length} películas cargadas`, 2500);
     enrich().then(() => hideStatus());
   } catch (e) {
+    if (e.auth) return needTap();   // falta un toque para Google: no hace falta volver a escribir nada
     status('⚠️ ' + esc(e.message), 6000);
     if (!movies.length) showSetup();
   }
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-play],[data-id],[data-close],[data-closeplayer],[data-done],[data-restart],[data-vlc]');
+  const t = e.target.closest('[data-play],[data-id],[data-close],[data-closeplayer],[data-done],[data-restart],[data-vlc],[data-reconnect]');
+  // Al darle a ver, si la sesión de Google está a punto de caducar se renueva ya (aprovechando el toque)
+  if (t && (t.dataset.play || t.dataset.restart) && !cfg.demo && !tokenOk(15 * 60000) && tokenClient) getToken(false).catch(() => {});
   if (!t) { if (e.target.id === 'sheet') closeSheet(); return; }
   if (t.dataset.play) play(t.dataset.play);
   else if (t.dataset.restart) { hideStatus(); play(t.dataset.restart, true); }
@@ -891,6 +975,7 @@ document.addEventListener('click', e => {
   else if ('close' in t.dataset) closeSheet();
   else if ('closeplayer' in t.dataset) closePlayer();
   else if (t.dataset.vlc) vlcHelp(t.dataset.vlc);
+  else if ('reconnect' in t.dataset) reconnect();
   else if (t.dataset.id) openSheet(t.dataset.id);
 });
 $('#q').addEventListener('input', e => search(e.target.value.trim()));
@@ -901,12 +986,18 @@ document.querySelectorAll('#cfgPlayer button').forEach(b => b.onclick = () => {
   LS.set('cfg', cfg); status('Reproductor cambiado', 1500);
 });
 $('#connectBtn').onclick = () => {
-  const clientId = $('#cfgClient').value.trim(), folder = $('#cfgFolder').value.trim();
+  const clientId = $('#cfgClient').value.trim(), folder = $('#cfgFolder').value.trim(), pin = $('#cfgPin').value.trim();
   if (!clientId || !folder) return status('Falta el ID de cliente o la carpeta', 3000);
+  if (pin && !/^\d{4,8}$/.test(pin)) return status('El PIN tiene que ser de 4 a 8 números', 3000);
+  if (!pin && !cfg.pin) return status('Elige un PIN de 4 a 8 números para entrar', 3000);
   if (folder !== cfg.folder) cfg.folderId = '';
+  if (clientId !== cfg.clientId) { forgetToken(); cfg.email = ''; }
   if (cfg.demo) { movies = []; progress = {}; LS.set('progress', progress); }
   Object.assign(cfg, { clientId, folder, tmdb: $('#cfgTmdb').value.trim(), demo: false });
-  LS.set('cfg', cfg); showHome(); refresh(true);
+  if (pin) cfg.pin = makePin(pin);
+  LS.set('cfg', cfg); markUnlocked(); showHome();
+  if (window.google?.accounts?.oauth2) initTokenClient();
+  refresh(!tokenOk());
 };
 $('#demoBtn').onclick = () => {
   cfg.demo = true; LS.set('cfg', cfg);
@@ -921,8 +1012,130 @@ addEventListener('scroll', () => $('#top').classList.toggle('solid', scrollY > 4
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
+/* ============ PIN para entrar ============ */
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// SHA-256 síncrono (tiene que ser instantáneo para poder abrir Google en el mismo toque)
+function sha256(str) {
+  const rr = (v, a) => (v >>> a) | (v << (32 - a)), H = [], K = [];
+  for (let c = 2, n = 0; n < 64; c++) {
+    let pr = true; for (let i = 2; i * i <= c; i++) if (c % i === 0) { pr = false; break; }
+    if (pr) { if (n < 8) H[n] = (Math.pow(c, 1 / 2) * 4294967296) | 0; K[n++] = (Math.pow(c, 1 / 3) * 4294967296) | 0; }
+  }
+  const b = Array.from(new TextEncoder().encode(str)), bits = b.length * 8;
+  b.push(0x80); while (b.length % 64 !== 56) b.push(0);
+  for (let i = 7; i >= 0; i--) b.push(i > 3 ? 0 : (bits >>> (i * 8)) & 255);
+  for (let o = 0; o < b.length; o += 64) {
+    const w = [];
+    for (let i = 0; i < 64; i++) {
+      if (i < 16) w[i] = (b[o + i * 4] << 24) | (b[o + i * 4 + 1] << 16) | (b[o + i * 4 + 2] << 8) | b[o + i * 4 + 3];
+      else {
+        const s0 = rr(w[i - 15], 7) ^ rr(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = rr(w[i - 2], 17) ^ rr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+    }
+    let [a, bb, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+      const t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+    }
+    [a, bb, c, d, e, f, g, h].forEach((x, i) => H[i] = (H[i] + x) | 0);
+  }
+  return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+function pinHash(pin, salt) { let h = salt + pin; for (let i = 0; i < 500; i++) h = sha256(salt + h); return h; }
+function makePin(pin) {
+  const salt = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join('');
+  return { s: salt, h: pinHash(pin, salt), n: pin.length };
+}
+const markUnlocked = () => { try { sessionStorage.setItem('cine.unlocked', '1'); } catch {} };
+const isUnlocked = () => { try { return sessionStorage.getItem('cine.unlocked') === '1'; } catch { return false; } };
+
+const lock = { mode: 'enter', typed: '', first: '', fails: 0, until: 0, forgot: false };
+function showLock(mode) {
+  Object.assign(lock, { mode, typed: '', first: '', forgot: false });
+  $('#lock').classList.remove('hidden'); document.documentElement.style.overflow = 'hidden';
+  $('#lockForgot').classList.toggle('hidden', mode !== 'enter');
+  $('#lockForgot').textContent = '¿Has olvidado el PIN?';
+  $('#lockTitle').textContent = mode === 'enter' ? 'Escribe tu PIN' : 'Elige un PIN para entrar';
+  lockMsg(mode === 'enter' ? '' : 'De 4 a 8 números. Tus datos de Google y TMDB ya quedan guardados: a partir de ahora solo te pediré el PIN.');
+  lockDots();
+}
+function lockMsg(t, err) { const m = $('#lockMsg'); m.textContent = t; m.classList.toggle('err', !!err); }
+function lockDots() {
+  const n = lock.mode === 'enter' && cfg.pin ? cfg.pin.n : Math.max(4, lock.typed.length);
+  $('#lockDots').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < lock.typed.length ? 'on' : ''}"></i>`).join('');
+}
+function lockShake(msg) {
+  lock.typed = ''; lockDots(); lockMsg(msg, true);
+  const d = $('#lockDots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
+}
+function lockKey(k) {
+  if (Date.now() < lock.until) return lockMsg(`Demasiados intentos. Espera ${Math.ceil((lock.until - Date.now()) / 1000)} s`, true);
+  if (k === 'del') { lock.typed = lock.typed.slice(0, -1); return lockDots(); }
+  if (k === 'ok') return lockSubmit();
+  if (lock.typed.length >= 8) return;
+  lock.typed += k; lockDots();
+  if (lock.mode === 'enter' && cfg.pin && lock.typed.length === cfg.pin.n) lockSubmit();
+  else if (lock.mode === 'repeat' && lock.typed.length === lock.first.length) lockSubmit();
+}
+function lockSubmit() {
+  const p = lock.typed;
+  if (lock.mode === 'enter') {
+    if (pinHash(p, cfg.pin.s) !== cfg.pin.h) {
+      if (++lock.fails >= 5) { lock.fails = 0; lock.until = Date.now() + 30000; return lockShake('PIN incorrecto. Espera 30 segundos'); }
+      return lockShake('PIN incorrecto');
+    }
+    lock.fails = 0; return enterApp();
+  }
+  if (lock.mode === 'create') {
+    if (p.length < 4) return lockShake('Tiene que tener al menos 4 números');
+    Object.assign(lock, { mode: 'repeat', first: p, typed: '' });
+    $('#lockTitle').textContent = 'Repite el PIN'; lockMsg(''); return lockDots();
+  }
+  if (p !== lock.first) { showLock('create'); return lockShake('No coinciden. Prueba otra vez'); }
+  cfg.pin = makePin(p); LS.set('cfg', cfg); enterApp();
+}
+// Se llama en el mismo toque del último número: así Google puede abrirse (y cerrarse solo) sin otro toque
+function enterApp() {
+  markUnlocked();
+  const g = tokenOk(5 * 60000) ? null : askGoogle('');
+  $('#lock').classList.add('hidden'); document.documentElement.style.overflow = '';
+  showHome();
+  if (g) { status('<span class="spin"></span>Conectando con Google…'); g.then(() => refresh(false), () => needTap()); }
+  else refresh(false);
+}
+function reconnect() {
+  const g = askGoogle('');
+  status('<span class="spin"></span>Conectando con Google…');
+  g.then(() => refresh(false), e => { status('⚠️ ' + esc(e.message), 4000); setTimeout(needTap, 4000); });
+}
+$('#lockPad').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) lockKey(b.dataset.k); });
+addEventListener('keydown', e => {
+  if ($('#lock').classList.contains('hidden')) return;
+  if (/^\d$/.test(e.key)) lockKey(e.key);
+  else if (e.key === 'Backspace') lockKey('del');
+  else if (e.key === 'Enter') lockKey('ok');
+  else return;
+  e.preventDefault();
+});
+$('#lockForgot').onclick = () => {
+  if (!lock.forgot) { lock.forgot = true; $('#lockForgot').textContent = 'Toca otra vez para borrar el PIN y los datos de conexión, y configurar de nuevo'; return; }
+  forgetToken();
+  Object.assign(cfg, { clientId: '', folder: '', folderId: '', tmdb: '', email: '', pin: null });
+  LS.set('cfg', cfg); movies = []; LS.set('catalog', movies);
+  $('#lock').classList.add('hidden'); document.documentElement.style.overflow = '';
+  markUnlocked(); showSetup();
+};
+
+// Prepara Google en cuanto abre la app, para que el toque del PIN pueda usarlo al momento
+if (cfg.clientId && !cfg.demo) loadGIS().then(initTokenClient).catch(() => {});
+
 if (cfg.demo && movies.length) showHome();
-else if (cfg.clientId && cfg.folder) { showHome(); refresh(false); }
+else if (cfg.clientId && cfg.folder) {
+  if (isUnlocked() && cfg.pin) { showHome(); if (tokenOk()) refresh(false); else needTap(); }
+  else showLock(cfg.pin ? 'enter' : 'create');
+}
 else showSetup();
 </script>
 </body>
