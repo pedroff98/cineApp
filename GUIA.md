@@ -20,7 +20,9 @@ La app son 5 archivos (`index.html`, `sw.js`, `manifest.webmanifest`, `icon-180.
 ## 4. En el iPad
 1. Abre la dirección del paso 1 en **Safari** y entra en tu cuenta de Google en Safari (drive.google.com) si no lo estás.
 2. Compartir → **Añadir a pantalla de inicio**.
-3. Abre "Cine", pega el ID de cliente y el enlace de la carpeta, y pulsa *Conectar con Google*.
+3. Abre "Chapichungas TV" **desde el icono**, pega el ID de cliente, el enlace de la carpeta y (opcional) la clave de TMDB, elige un **PIN** y pulsa *Conectar con Google*.
+4. A partir de ahí, al abrir la app solo te pide el PIN. Si la sesión de Google ha caducado (dura 1 hora), al meter el PIN se abre un momento la ventana de Google y se cierra sola.
+5. Ábrela siempre desde el icono de la pantalla de inicio: Safari y el icono guardan los datos por separado.
 
 ## Reproducción y formatos
 - **Google Drive (por defecto)**: usa el reproductor de Drive, que convierte MKV, AVI, WMV… Recuerda qué estás viendo en "Seguir viendo", pero no el minuto exacto.
