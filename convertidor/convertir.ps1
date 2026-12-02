@@ -45,7 +45,7 @@ if ($Quitar) {
 if ($Instalar) {
   $carpeta = $Rutas | Where-Object { $_ } | Select-Object -First 1
   while (-not $carpeta -or -not (Test-Path -LiteralPath $carpeta -PathType Container)) {
-    Neon 'Arrastra aquí tu carpeta de películas de Google Drive (G:) y pulsa Intro:' 'Yellow'
+    Neon 'Arrastra aquí tu carpeta de películas de Google Drive y pulsa Intro:' 'Yellow'
     $carpeta = (Read-Host).Trim().Trim('"')
   }
   $carpeta = (Get-Item -LiteralPath $carpeta).FullName
